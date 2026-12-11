@@ -142,14 +142,23 @@ class Animable
             // Définition de l'ensemble des animations
             auto &standingAnimations = animations["standing"];
 
-            standingAnimations.push_back({1.f, Tools::createAnimation(1, 1, {32.f, 23.f}, 27.f)});
-            standingAnimations.push_back({500.f, Tools::createAnimation(0, 20, {32.f, 27.f}, 0.f)});
+            standingAnimations.push_back({1.f, Tools::createAnimation(1, {32.f, 32.f}, 96.f)});
+            standingAnimations.push_back({500.f, Tools::createAnimation(20, {32.f, 32.f}, 64.f)});
 
             auto &walkingAnimations = animations["walking"];
 
-            walkingAnimations.push_back({500.f, Tools::createAnimation(1, 20, {32.f, 23.f}, 27.f)});
-            walkingAnimations.push_back({1.f, Tools::createAnimation(0, 1, {32.f, 27.f}, 0.f)});
+            walkingAnimations.push_back({500.f, Tools::createAnimation(20, {32.f, 32.f}, 96.f)});
+            walkingAnimations.push_back({1.f, Tools::createAnimation(1, {32.f, 32.f}, 64.f)});
 
+            auto &strafLeftAnimations = animations["strafLeft"];
+
+            strafLeftAnimations.push_back({500.f, Tools::createAnimation(20, {32.f, 32.f}, 0.f)});
+            strafLeftAnimations.push_back({1.f, Tools::createAnimation(1, {32.f, 32.f}, 64.f)});
+
+            auto &strafRightAnimations = animations["strafRight"];
+
+            strafRightAnimations.push_back({500.f, Tools::createAnimation(20, {32.f, 32.f}, 32.f)});
+            strafRightAnimations.push_back({1.f, Tools::createAnimation(1, {32.f, 32.f}, 64.f)});
             currentAnimation = "standing";
         }
     }

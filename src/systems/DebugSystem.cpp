@@ -18,6 +18,12 @@ void DebugSystem::drawPanel(entityx::TimeDelta dt)
 }
 void DebugSystem::update(entityx::EntityManager &es, entityx::EventManager &events, entityx::TimeDelta dt)
 {
+
+    es.each<Projectable, Renderable, Movable>(
+        [&](entityx::Entity entity, Projectable &projectable, Renderable &renderable, Movable &movable) {
+            // drawVector(movable.mAcceleration, renderable.mPos, sf::Color::Cyan);
+            drawVector(projectable.from, {0.f, 0.f}, sf::Color::Cyan);
+        });
     es.each<Actionable, Renderable, Movable>(
         [&](entityx::Entity entity, Actionable &actionable, Renderable &renderable, Movable &movable) {
             sf::FloatRect topLeftRect, topRightRect, bottomLeftRect, bottomRightRect;
@@ -45,6 +51,8 @@ void DebugSystem::update(entityx::EntityManager &es, entityx::EventManager &even
             // drawRectOutlined(bottomRightRect, sf::Color::White, Tools::TILE_SIZE, Tools::TILE_SIZE);
 
             drawVector(movable.mAcceleration, renderable.mPos, sf::Color::Blue);
+            ::Vec2f lookAt(cos(renderable.mRotation), sin(renderable.mRotation));
+            drawVector(lookAt * 100.f, renderable.mPos, sf::Color::Green);
 
             if (ceOccured)
             {
@@ -77,15 +85,7 @@ void DebugSystem::drawRectOutlined(const sf::FloatRect &rect, sf::Color color, f
 }
 void DebugSystem::drawVector(const sf::Vector2f &vector, const sf::Vector2f &where, sf::Color color)
 {
-    sf::VertexArray line(sf::Lines, 2);
-
-    line[0].position = where;
-    line[1].position = where + vector;
-
-    line[0].color = color;
-    line[1].color = color;
-
-    mTarget.draw(line);
+    Tools::drawLine(vector, where, color, mTarget);
 }
 void DebugSystem::receive(const CollisionEvent &event)
 {
@@ -125,7 +125,6 @@ void DebugSystem::receive(const InterpolationEvent &event)
 }
 void DebugSystem::debugWorldState(const NetworkEvent &event, entityx::EntityManager &es)
 {
-
     es.each<Networkable>([&](entityx::Entity entity, Networkable &networkable) {
         if (networkable.stateBuffer.size() > 0)
         {
@@ -134,11 +133,11 @@ void DebugSystem::debugWorldState(const NetworkEvent &event, entityx::EntityMana
             auto copyBuff = networkable.stateBuffer;
             while (copyBuff.size() > 0)
             {
-            sf::Color bufCol = firstBuff ? sf::Color::Red : sf::Color::Yellow;
+                sf::Color bufCol = firstBuff ? sf::Color::Red : sf::Color::Yellow;
                 firstBuff = false;
                 auto &state = copyBuff.front();
                 copyBuff.pop();
-                auto &[serverTick, serverRenderable, serverMovable, serverNetworkable] = state;
+                auto &[serverTick, serverRenderable, serverMovable, serverActionable, serverNetworkable] = state;
                 sf::FloatRect rect = {serverRenderable.mPos, {Tools::TILE_SIZE, Tools::TILE_SIZE}};
                 drawRectOutlined(rect, bufCol, Tools::TILE_SIZE, Tools::TILE_SIZE);
                 drawVector(serverMovable.mAcceleration, serverRenderable.mPos, sf::Color::Green);

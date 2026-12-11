@@ -70,26 +70,27 @@ void NetworkServerSystem::prepareWorldStateEvent(entityx::EntityManager &es, Net
 {
     eventOut.serverTick = mServerTickNumber;
     eventOut.type = NetworkEvent::Type::WorldState;
-    es.each<Renderable, Movable, Networkable>(
-        [&](entityx::Entity entity, Renderable &renderable, Movable &movable, Networkable &networkable) {
-            auto &buffer = networkable.stateBuffer;
-            if (buffer.size() > 0)
+    es.each<Renderable, Movable, Networkable, Actionable>([&](entityx::Entity entity, Renderable &renderable,
+                                                              Movable &movable, Networkable &networkable,
+                                                              Actionable &actionable) {
+        auto &buffer = networkable.stateBuffer;
+        if (buffer.size() > 0)
+        {
+            const auto &lastState = networkable.stateBuffer.front();
+            auto &[serverTick, bufferRenderable, bufferMovable, bufferActionable, bufferNetworkable] = lastState;
+            if (bufferRenderable != renderable)
             {
-                const auto &lastState = networkable.stateBuffer.front();
-                auto &[serverTick, bufferRenderable, bufferMovable, bufferNetworkable] = lastState;
-                if (bufferRenderable != renderable)
-                {
-                    networkable.stateBuffer.pop();
-                    networkable.needSendState = networkable.needSendState || true;
-                }
+                networkable.stateBuffer.pop();
+                networkable.needSendState = networkable.needSendState || true;
             }
-            if (networkable.needSendState)
-            {
-                networkable.stateBuffer.push({mServerTickNumber, renderable, movable, networkable});
-                networkable.needSendState = false;
-                eventOut.worldState[entity.id()] = {renderable, movable, networkable};
-            }
-        });
+        }
+        if (networkable.needSendState)
+        {
+            networkable.stateBuffer.push({mServerTickNumber, renderable, movable, actionable, networkable});
+            networkable.needSendState = false;
+            eventOut.worldState[entity.id()] = {renderable, movable, actionable, networkable};
+        }
+    });
 }
 void NetworkServerSystem::handlePacket(entityx::EntityManager &es, sf::Packet &packet, sf::IpAddress &adress,
                                        unsigned short port)
@@ -133,9 +134,10 @@ void NetworkServerSystem::handlePing(entityx::EntityManager &es, sf::Packet &pac
 void NetworkServerSystem::handlePlayerAction(entityx::EntityManager &es, sf::Packet &packet, NetworkEvent &event,
                                              sf::IpAddress &senderAdress, unsigned short senderPort)
 {
-    std::cout << "PlayerActionReceived Entity ID " << event.serverEntityId.id()
-              << " bitset : " << Tools::actionsToBitset(event.actions).to_string() << " from : " << senderAdress
-              << " on port : " << senderPort << " Latency : " << event.latency << std::endl;
+    // std::cout << "PlayerActionReceived Entity ID " << event.serverEntityId.id()
+    //             << " bitset : " << Tools::actionsToBitset(event.actions).to_string()
+    //             << " mouseMove : " << event.mouseMove.x << " , " << event.mouseMove.y << " from : " << senderAdress
+    //             << " on port : " << senderPort << " Latency : " << event.latency << std::endl;
 
     auto entity = es.get(event.serverEntityId);
     if (entity.valid())
@@ -145,6 +147,11 @@ void NetworkServerSystem::handlePlayerAction(entityx::EntityManager &es, sf::Pac
 
         networkable->clientServerDelay = event.latency;
         actionable->actions = event.actions;
+
+        std::printf("Mouse move RECEIVED : %f,%f", event.mouseMove.x, event.mouseMove.y);
+        actionable->mouseMove = event.mouseMove;
+        actionable->lookAt = actionable->lookAt + event.mouseMove;
+        std::printf("Look at UPDATED : %f,%f \n", actionable->lookAt.x, actionable->lookAt.y);
         networkable->isDesync = true;
         networkable->needSendState = true;
     }

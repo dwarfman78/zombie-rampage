@@ -12,5 +12,6 @@
 #include "server/NetworkServerSystem.hpp"
 #include "server/ResyncServerSystem.hpp"
 #include "client/AnimationSystem.hpp"
+#include "WeaponSystem.hpp"
 
 #endif

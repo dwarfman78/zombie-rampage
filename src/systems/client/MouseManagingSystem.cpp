@@ -6,15 +6,19 @@ void MouseManagingSystem::configure(entityx::EventManager &event_manager)
 }
 void MouseManagingSystem::update(entityx::EntityManager &es, entityx::EventManager &events, entityx::TimeDelta dt)
 {
-    if (mWindow.hasFocus())
-    {
-        MouseEvent me;
 
-        me.mPos = sf::Mouse::getPosition(mWindow);
+    MouseEvent me;
+    me.mPos = sf::Mouse::getPosition(mWindow);
+
+    if (mWindow.hasFocus() && mWindow.getViewport(mWindow.getView()).contains(me.mPos))
+    {
 
         events.emit(me);
         es.each<Playable, Actionable>([&](entityx::Entity entity, Playable &playable, Actionable &actionable) {
-            actionable.lookAt = Tools::convertToVFloat(me.mPos);
+            auto vFloatMpos = Tools::convertToVFloat(me.mPos);
+            actionable.mouseMove = vFloatMpos - actionable.lookAt;
+            if (actionable.mouseMove.lengthSq() > 0)
+                actionable.lookAt = vFloatMpos;
         });
     }
 }

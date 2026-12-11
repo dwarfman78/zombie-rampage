@@ -2,7 +2,6 @@
 #define ZR_DEBUGSYSTEM
 #include "../Common.hpp"
 #include "../Tools.hpp"
-#include "client/RenderingSystem.hpp"
 #include "../components/Events.hpp"
 #include "../components/InterpolationEvent.hpp"
 #include "../components/Movable.hpp"
@@ -10,9 +9,10 @@
 #include "../components/Playable.hpp"
 #include "../components/Renderable.hpp"
 #include "../components/TileMap.hpp"
+#include "client/RenderingSystem.hpp"
 class DebugSystem : public RenderingSystem<DebugSystem>, public entityx::Receiver<DebugSystem>
 {
-    using WorldState = std::map<entityx::Entity::Id, std::tuple<Renderable, Movable, Networkable>>;
+    using WorldState = std::map<entityx::Entity::Id, std::tuple<Renderable, Movable, Actionable, Networkable>>;
 
   public:
     /* Permet de réutiliser le constructeur de la classe de base */
@@ -29,7 +29,7 @@ class DebugSystem : public RenderingSystem<DebugSystem>, public entityx::Receive
     void drawPanel(entityx::TimeDelta dt);
 
   private:
-    void debugWorldState(const NetworkEvent &event, entityx::EntityManager(& es));
+    void debugWorldState(const NetworkEvent &event, entityx::EntityManager(&es));
     NetworkEvent mLastNe;
     WorldState mLastWorldState;
     std::queue<WorldState> mWorldStateBuffer;

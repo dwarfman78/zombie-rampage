@@ -43,6 +43,8 @@ void TopDownRenderingSystem::update(entityx::EntityManager &es, entityx::EventMa
 
     // Affichage du curseur.
     drawCursor(es);
+
+    drawProjectiles(es);
 }
 void TopDownRenderingSystem::drawCursor(entityx::EntityManager &es)
 {
@@ -52,6 +54,17 @@ void TopDownRenderingSystem::drawCursor(entityx::EntityManager &es)
         cursorSprite.setColor(sf::Color::White);
         mTarget.draw(cursorSprite);
     });
+}
+void TopDownRenderingSystem::drawProjectiles(entityx::EntityManager &es)
+{
+    es.each<Projectable, Renderable, Movable>(
+        [&](entityx::Entity entity, Projectable &projectable, Renderable &renderable, Movable &movable) {
+            ::Vec2f trace = movable.mAcceleration.normalized() * TRACE_LENGTH;
+            ::Vec2f traceToBarrel = trace - projectable.from;
+            ::Vec2f final = traceToBarrel.lengthSq() < trace.lengthSq() ? traceToBarrel : trace;
+
+            Tools::drawLine(final, renderable.mPos, sf::Color::Red, mTarget);
+        });
 }
 void TopDownRenderingSystem::drawPlayer(entityx::EntityManager &es)
 {
@@ -75,10 +88,10 @@ void TopDownRenderingSystem::drawPlayer(entityx::EntityManager &es)
                 auto currentFrame = animation.getCurrentFrame();
                 if (!currentFrame.has_value())
                 {
-                    quad[quadIndex1].texCoords = sf::Vector2f(0, 0);
-                    quad[quadIndex2].texCoords = sf::Vector2f(0, mTileSize);
-                    quad[quadIndex3].texCoords = sf::Vector2f(mTileSize, 0);
-                    quad[quadIndex4].texCoords = sf::Vector2f(mTileSize, mTileSize);
+                    // quad[quadIndex1].texCoords = sf::Vector2f(0, 0);
+                    // quad[quadIndex2].texCoords = sf::Vector2f(0, mTileSize);
+                    // quad[quadIndex3].texCoords = sf::Vector2f(mTileSize, 0);
+                    // quad[quadIndex4].texCoords = sf::Vector2f(mTileSize, mTileSize);
                 }
                 else
                 {

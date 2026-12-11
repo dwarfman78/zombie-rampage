@@ -4,7 +4,7 @@
 #include "../include/Application.hpp"
 #include <SFML/Window/WindowStyle.hpp>
 Application::Application(int argc, char **arguments)
-    : mWindow(sf::VideoMode(SCREEN_WIDTH, SCREEN_HEIGHT), "Zombie Rampage", sf::Style::Fullscreen)
+    : mWindow(sf::VideoMode(SCREEN_WIDTH, SCREEN_HEIGHT), "Zombie Rampage", sf::Style::Default)
 {
 
     std::string lastArg;
@@ -31,6 +31,7 @@ Application::Application(int argc, char **arguments)
     systems.add<CollisionSystem>();
     systems.add<NetworkClientSystem>();
     systems.add<AnimationSystem>();
+    systems.add<WeaponSystem>();
     systems.configure();
 
     entityx::Entity map = entities.create();
@@ -67,6 +68,7 @@ void Application::start()
             systems.update<MovingSystem>(WINDOW_SIZE_MILLI);
             systems.update<CollisionSystem>(WINDOW_SIZE_MILLI);
             systems.update<AnimationSystem>(WINDOW_SIZE_MILLI);
+            systems.update<WeaponSystem>(WINDOW_SIZE_MILLI);
             acc = (acc - WINDOW_SIZE);
         }
 

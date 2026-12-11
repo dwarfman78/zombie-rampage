@@ -60,7 +60,8 @@ struct NetworkEvent
             break;
         case PlayerAction:
             return sendCommon(packet, event)
-                   << event.serverEntityId.id() << Tools::actionsToBitset(event.actions).to_string();
+                   << event.serverEntityId.id() << Tools::actionsToBitset(event.actions).to_string()
+                   << event.mouseMove.x << event.mouseMove.y;
             break;
         default:
             return sendCommon(packet, event);
@@ -146,14 +147,17 @@ struct NetworkEvent
 
     static void receiveEntityActions(sf::Packet &packet, NetworkEvent &event)
     {
+        sf::Vector2f mouseMove;
         std::string bitstring;
         packet >> bitstring;
-        std::bitset<4> bitset(bitstring);
+        std::bitset<5> bitset(bitstring);
 
         for (unsigned int i = 0; i < bitset.size(); ++i)
         {
             event.actions[static_cast<Actionable::Action>(i)] = bitset[i];
         }
+        packet >> mouseMove.x >> mouseMove.y;
+        event.mouseMove = mouseMove;
     }
 
     static sf::Packet &sendCommon(sf::Packet &packet, const NetworkEvent &event)
@@ -170,9 +174,13 @@ struct NetworkEvent
         for (auto it = event.worldState.begin(); it != event.worldState.end(); ++it)
         {
             auto tupleWorld = it->second;
+            Renderable renderable = std::get<Renderable>(tupleWorld);
+            Movable movable = std::get<Movable>(tupleWorld);
+            Actionable actionable = std::get<Actionable>(tupleWorld);
+
             packet << (it->first).id();
-            packet << std::get<0>(tupleWorld).mPos.x << std::get<0>(tupleWorld).mPos.y
-                   << std::get<1>(tupleWorld).mAcceleration.x << std::get<1>(tupleWorld).mAcceleration.y;
+            packet << renderable.mPos.x << renderable.mPos.y << movable.mAcceleration.x << movable.mAcceleration.y
+                   << actionable.lookAt.x << actionable.lookAt.y;
         }
         return packet;
     }
@@ -194,10 +202,11 @@ struct NetworkEvent
             packet >> id;
             entityx::Entity::Id receivedId(id);
 
-            sf::Vector2f entityPos, entityAcc;
+            sf::Vector2f entityPos, entityAcc, entityLookAt;
 
             packet >> entityPos.x >> entityPos.y;
             packet >> entityAcc.x >> entityAcc.y;
+            packet >> entityLookAt.x >> entityLookAt.y;
 
             Renderable renderable(entityPos);
 
@@ -206,14 +215,17 @@ struct NetworkEvent
             Networkable networkable;
             networkable.distantId = receivedId;
 
-            event.worldState[receivedId] = {renderable, movable, networkable};
+            Actionable actionable(entityLookAt);
+
+            event.worldState[receivedId] = {renderable, movable, actionable, networkable};
         }
     }
 
     std::string message;
     std::string clientUuid;
     sf::Vector2f entityPosition;
-    std::map<entityx::Entity::Id, std::tuple<Renderable, Movable, Networkable>> worldState;
+    sf::Vector2f mouseMove;
+    std::map<entityx::Entity::Id, std::tuple<Renderable, Movable, Actionable, Networkable>> worldState;
     entityx::Entity::Id serverEntityId;
     entityx::Entity::Id clientEntityId;
     sf::Keyboard::Key keyCode;

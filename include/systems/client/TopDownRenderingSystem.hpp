@@ -58,6 +58,11 @@ class TopDownRenderingSystem : public RenderingSystem<TopDownRenderingSystem>
      * @param es entity manager.
      * */
     void drawCursor(entityx::EntityManager &es);
+    /**
+     * @brief Affiche les projectiles
+     * @param es entity manager.
+     *  */
+    void drawProjectiles(entityx::EntityManager &es);
 
     /* Taille d'une tuile */
     unsigned int mTileSize = 32;

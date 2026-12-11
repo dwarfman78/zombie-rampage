@@ -1,7 +1,9 @@
 #ifndef ZR_TOOLS_HPP
 #define ZR_TOOLS_HPP
 #include "Common.hpp"
+#include "Usings.hpp"
 #include "components/Actionable.hpp"
+#include <SFML/Graphics/RenderStates.hpp>
 #include <SFML/System/Vector2.hpp>
 class Tools
 {
@@ -19,13 +21,32 @@ class Tools
             target.draw(textDrawn);
         }
     }
-    static std::vector<sf::FloatRect> createAnimation(unsigned int row, unsigned int frames, sf::Vector2f frameSize,
-                                                      float vertOffset)
+    static void drawLine(const ::Vec2f &vec, const ::Vec2f where, const sf::Color &color, sf::RenderTarget &target,
+                         float rotation = 0.f, const ::Vec2f &origin = {0.f, 0.f})
+    {
+
+        sf::VertexArray line(sf::Lines, 2);
+
+        line[0].position = where;
+        line[1].position = where + vec;
+
+        line[0].color = color;
+        line[1].color = color;
+
+        sf::RenderStates state;
+
+        sf::Transform transform;
+        transform.rotate(sf::radians(rotation), origin);
+        state.transform = transform;
+
+        target.draw(line, state);
+    }
+    static std::vector<sf::FloatRect> createAnimation(unsigned int frames, sf::Vector2f frameSize, float vertOffset)
     {
         std::vector<sf::FloatRect> animation;
         for (unsigned int i{0}; i < frames; ++i)
         {
-            animation.push_back(sf::FloatRect({(float)i * frameSize.x, (float)row * vertOffset}, frameSize));
+            animation.push_back(sf::FloatRect({(float)i * frameSize.x, vertOffset}, frameSize));
         }
         return animation;
     }
@@ -69,9 +90,9 @@ class Tools
 
         return packet;
     }
-    static std::bitset<4> actionsToBitset(const std::map<Actionable::Action, bool> &actions)
+    static std::bitset<5> actionsToBitset(const std::map<Actionable::Action, bool> &actions)
     {
-        std::bitset<4> binaryRepresentation;
+        std::bitset<5> binaryRepresentation;
         unsigned short rank = 0;
 
         for (auto it = actions.begin(); it != actions.end(); ++it)

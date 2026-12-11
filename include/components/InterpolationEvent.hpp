@@ -6,7 +6,7 @@
 #include "Renderable.hpp"
 struct InterpolationEvent
 {
-    using WorldState = std::map<entityx::Entity::Id, std::tuple<Renderable, Movable, Networkable>>;
+    using WorldState = std::map<entityx::Entity::Id, std::tuple<Renderable, Movable, Actionable, Networkable>>;
 
     WorldState currentWorldState;
 };

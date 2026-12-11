@@ -6,22 +6,20 @@ void MovingSystem::configure(entityx::EventManager &event_manager)
 }
 void MovingSystem::update(entityx::EntityManager &es, entityx::EventManager &events, entityx::TimeDelta dt)
 {
-    es.each<Movable, Renderable, Actionable, Networkable>([&](entityx::Entity entity, Movable &movable,
-                                                              Renderable &renderable, Actionable &actionable,
-                                                              Networkable &networkable) {
-        float deltaTimeFinal = static_cast<float>(dt);
 
-        if (entity.has_component<Playable>())
-        {
+    es.each<Renderable, Actionable, Movable>(
+        [&](entityx::Entity entity, Renderable &renderable, Actionable &actionable, Movable &movable) {
             handleMovingActions(actionable, movable);
 
-            ::Vec2f vA = mMousePosition - renderable.mPos;
+            ::Vec2f vA = actionable.lookAt - renderable.mPos;
             ::Vec2f vB = {renderable.mPos.x, 0.f};
 
             renderable.mRotation = acos(vA.dot(vB) / (vA.length() * vB.length()));
             if (vA.y < 0)
                 renderable.mRotation *= -1;
-        }
+        });
+    es.each<Movable, Renderable>([&](entityx::Entity entity, Movable &movable, Renderable &renderable) {
+        float deltaTimeFinal = static_cast<float>(dt);
 
         handleCollisionEvents(entity, movable, renderable);
 
@@ -31,41 +29,44 @@ void MovingSystem::update(entityx::EntityManager &es, entityx::EventManager &eve
 }
 void MovingSystem::handleCollisionEvents(entityx::Entity &entity, Movable &movable, Renderable &renderable)
 {
-    auto collision = mCollisions.find(entity.id());
-    if (collision != mCollisions.end())
+    if (!entity.has_component<Projectable>())
     {
-        auto collisionEvent = collision->second;
-
-        sf::FloatRect intersection = collisionEvent.mIntersect;
-
-        if (intersection.width < intersection.height)
+        auto collision = mCollisions.find(entity.id());
+        if (collision != mCollisions.end())
         {
-            movable.mAcceleration.x = 0;
+            auto collisionEvent = collision->second;
 
-            if (collisionEvent.mEntityAcceleration.x > 0.f)
+            sf::FloatRect intersection = collisionEvent.mIntersect;
+
+            if (intersection.width < intersection.height)
             {
-                renderable.mPos.x -= collisionEvent.mIntersect.width;
+                movable.mAcceleration.x = 0;
+
+                if (collisionEvent.mEntityAcceleration.x > 0.f)
+                {
+                    renderable.mPos.x -= collisionEvent.mIntersect.width;
+                }
+                else
+                {
+                    renderable.mPos.x += collisionEvent.mIntersect.width;
+                }
             }
             else
             {
-                renderable.mPos.x += collisionEvent.mIntersect.width;
-            }
-        }
-        else
-        {
-            movable.mAcceleration.y = 0;
+                movable.mAcceleration.y = 0;
 
-            if (collisionEvent.mEntityAcceleration.y > 0.f)
-            {
-                renderable.mPos.y -= collisionEvent.mIntersect.height;
+                if (collisionEvent.mEntityAcceleration.y > 0.f)
+                {
+                    renderable.mPos.y -= collisionEvent.mIntersect.height;
+                }
+                else
+                {
+                    renderable.mPos.y += collisionEvent.mIntersect.height;
+                }
             }
-            else
-            {
-                renderable.mPos.y += collisionEvent.mIntersect.height;
-            }
-        }
 
-        mCollisions.erase(entity.id());
+            mCollisions.erase(entity.id());
+        }
     }
 }
 void MovingSystem::handleMovingActions(Actionable &actionable, Movable &movable)

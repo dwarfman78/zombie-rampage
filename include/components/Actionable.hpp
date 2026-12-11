@@ -9,10 +9,11 @@ struct Actionable
         RUNUP,
         RUNDOWN,
         RUNLEFT,
-        RUNRIGHT
+        RUNRIGHT,
+        SHOOT
     };
 
-    Actionable()
+    Actionable(const ::Vec2f pLookAt = {0.f, 0.f}) : lookAt(pLookAt)
     {
         actions[Actionable::Action::RUNLEFT] = false;
 
@@ -21,6 +22,8 @@ struct Actionable
         actions[Actionable::Action::RUNDOWN] = false;
 
         actions[Actionable::Action::RUNUP] = false;
+
+        actions[Actionable::Action::SHOOT] = false;
     }
     bool isRunning()
     {
@@ -30,6 +33,7 @@ struct Actionable
     }
 
     std::map<Action, bool> actions;
-    ::Vec2f lookAt;
+    ::Vec2f mouseMove{0.f, 0.f};
+    ::Vec2f lookAt{0.f,0.f};
 };
 #endif

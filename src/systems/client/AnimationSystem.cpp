@@ -20,14 +20,33 @@ void AnimationSystem::update(entityx::EntityManager &es, entityx::EventManager &
         }
     });
     // Mise à jour des animations à afficher en fonction du statut de l'entité.
-    es.each<Animable, Actionable>([&](entityx::Entity entity, Animable &animable, Actionable &actionable) {
-        if (actionable.isRunning())
-        {
-            animable.setCurrentAnimation("walking");
-        }
-        else
-        {
-            animable.setCurrentAnimation("standing");
-        }
-    });
+    es.each<Animable, Movable, Renderable>(
+        [&](entityx::Entity entity, Animable &animable, Movable &movable, Renderable &renderable) {
+            if (movable.mAcceleration.lengthSq() > 0)
+            {
+                ::Vec2f lookAtPerp(-cos(renderable.mRotation), sin(renderable.mRotation));
+
+                float dotProd = movable.mAcceleration.normalized().dot(lookAtPerp.normalized());
+
+                if (std::abs(dotProd) >= 0.65f)
+                {
+                    animable.setCurrentAnimation("walking");
+                }
+                else
+                {
+                    if (dotProd > 0)
+                    {
+                        animable.setCurrentAnimation("strafLeft");
+                    }
+                    else
+                    {
+                        animable.setCurrentAnimation("strafRight");
+                    }
+                }
+            }
+            else
+            {
+                animable.setCurrentAnimation("standing");
+            }
+        });
 }

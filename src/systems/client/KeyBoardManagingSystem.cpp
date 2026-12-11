@@ -8,6 +8,8 @@ void KeyBoardManagingSystem::update(entityx::EntityManager &es, entityx::EventMa
     if (mWindow.hasFocus())
     {
         es.each<Playable, Actionable>([&](entityx::Entity entity, Playable &playable, Actionable &actionable) {
+            actionable.actions[Actionable::Action::SHOOT] = /*sf::Keyboard::isKeyPressed(sf::Keyboard::Space);*/ sf::Mouse::isButtonPressed(sf::Mouse::Left);
+
             actionable.actions[Actionable::Action::RUNLEFT] = sf::Keyboard::isKeyPressed(sf::Keyboard::Left);
 
             actionable.actions[Actionable::Action::RUNRIGHT] = sf::Keyboard::isKeyPressed(sf::Keyboard::Right);

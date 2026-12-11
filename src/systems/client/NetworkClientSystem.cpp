@@ -1,4 +1,5 @@
 #include "../../../include/systems/client/NetworkClientSystem.hpp"
+#include <SFML/System/Vector2.hpp>
 #include <entityx/Entity.h>
 
 void NetworkClientSystem::configure(entityx::EventManager &event_manager)
@@ -44,9 +45,9 @@ void NetworkClientSystem::update(entityx::EntityManager &es, entityx::EventManag
                 const auto &actionable = self.component<Actionable>();
                 const auto &networkable = self.component<Networkable>();
                 auto bitsetActions = Tools::actionsToBitset(actionable->actions);
-                if (bitsetActions != mLastSentActions)
+                if (bitsetActions != mLastSentActions || actionable->mouseMove.lengthSq() > 0)
                 {
-                    sendActions(actionable->actions);
+                    sendActions(actionable->actions, actionable->mouseMove);
                     mLastSentActions = bitsetActions;
                 }
             }
@@ -90,10 +91,10 @@ void NetworkClientSystem::handleWorldState(entityx::EntityManager &entities, Net
                 auto entity = entities.get(localId);
                 if (entity.valid() && entity.has_component<Networkable>())
                 {
-                    auto &[serverRenderable, serverMovable, serverNetworkable] = state;
+                    auto &[serverRenderable, serverMovable, serverActionable, serverNetworkable] = state;
                     auto networkable = entity.component<Networkable>();
-                    networkable->pushState(
-                        {incomingEvent.serverTick, serverRenderable, serverMovable, serverNetworkable});
+                    networkable->pushState({incomingEvent.serverTick, serverRenderable, serverMovable, serverActionable,
+                                            serverNetworkable});
                 }
             }
         }
@@ -131,12 +132,13 @@ void NetworkClientSystem::handleEntityCreation(entityx::EntityManager &entities,
     entityx::Entity e = entities.create();
     e.assign<Renderable>(incomingEvent.entityPosition);
     e.assign<Movable>(sf::Vector2f(0.f, 0.f));
-    e.assign<Actionable>();
+    e.assign<Actionable>(sf::Vector2f(0.f, 0.f));
     e.assign<Animable>("player");
 
     if (mStatus == Pending && incomingEvent.clientUuid == mUuid)
     {
         e.assign<Playable>("Roger");
+        e.assign<Weaponized>(WType::GLOCK);
         mStatus = Connected;
         std::cout << "Local personnal id : " << e.id().id() << std::endl;
         mId = e.id();
@@ -171,12 +173,14 @@ void NetworkClientSystem::sendEventToServer(const NetworkEvent &event)
         std::cout << "WARNING : cannot send packet... " << std::endl;
     }
 }
-void NetworkClientSystem::sendActions(const std::map<Actionable::Action, bool> &actions)
+void NetworkClientSystem::sendActions(const std::map<Actionable::Action, bool> &actions, const ::Vec2f &mouseMove)
 {
     NetworkEvent event;
     event.type = NetworkEvent::Type::PlayerAction;
     event.serverEntityId = mLocalToDistantEntitiesIds[mId];
     event.actions = actions;
+    event.mouseMove = mouseMove;
+    event.serverTick = mLastServerTick;
 
     std::cout << "Sending Actions : " << Tools::actionsToBitset(actions).to_string()
               << " Entity ID : " << event.serverEntityId.id() << std::endl;
